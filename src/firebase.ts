@@ -3,12 +3,13 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAAl5hAs65aIscPNtqO3EoW8QV1wM1XwZM",
-  authDomain: "jittery-ace-vdpgw.firebaseapp.com",
-  projectId: "jittery-ace-vdpgw",
-  storageBucket: "jittery-ace-vdpgw.firebasestorage.app",
-  messagingSenderId: "264289930966",
-  appId: "1:264289930966:web:4e5f5a3cbed4fc22f94377"
+  apiKey: "AIzaSyC4z2mpvnJpfEy2VsbKt-h9aUg9lFh5GGo",
+  authDomain: "chatapp-fdd48.firebaseapp.com",
+  projectId: "chatapp-fdd48",
+  storageBucket: "chatapp-fdd48.firebasestorage.app",
+  messagingSenderId: "625919637034",
+  appId: "1:625919637034:web:b83e3be9da06c94270f553",
+  measurementId: "G-G70S9T65S4"
 };
 
 // Initialize Firebase
@@ -18,7 +19,7 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
 // Initialize Cloud Firestore using the databaseId provided by the platform
-export const db = getFirestore(app, "ai-studio-b407270f-966a-42e6-8217-2b7e1932252d");
+export const db = getFirestore(app, "(default)");
 
 // Validate Connection to Firestore as required by the Firebase Integration Skill guidelines
 async function testConnection() {
