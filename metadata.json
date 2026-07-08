@@ -1,0 +1,6 @@
+{
+  "name": "Expense and Income Tracker",
+  "description": "Record expense and income, set category budgets, and generate monthly visual reports to track your financial health with Firebase database storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

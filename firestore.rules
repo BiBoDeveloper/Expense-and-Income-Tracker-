@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation helpers
+    function isValidTransaction(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && data.amount is number
+        && data.amount > 0
+        && data.type is string
+        && (data.type == 'income' || data.type == 'expense')
+        && data.category is string
+        && data.category.size() <= 100
+        && data.date is string
+        && data.date.size() == 10
+        && data.description is string
+        && data.description.size() <= 500
+        && data.keys().hasAll(['userId', 'amount', 'type', 'category', 'date', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().size() == 8;
+    }
+
+    function isValidBudget(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && data.category is string
+        && data.category.size() <= 100
+        && data.limit is number
+        && data.limit >= 0
+        && data.month is string
+        && data.month.size() == 7
+        && data.keys().hasAll(['userId', 'category', 'limit', 'month', 'createdAt', 'updatedAt'])
+        && data.keys().size() == 6;
+    }
+
+    function isValidSavingsGoal(data) {
+      return data.userId is string
+        && data.userId == request.auth.uid
+        && data.name is string
+        && data.name.size() <= 100
+        && data.targetAmount is number
+        && data.targetAmount > 0
+        && data.currentAmount is number
+        && data.currentAmount >= 0
+        && data.targetDate is string
+        && (data.targetDate.size() == 0 || data.targetDate.size() == 10)
+        && data.keys().hasAll(['userId', 'name', 'targetAmount', 'currentAmount', 'targetDate', 'createdAt', 'updatedAt'])
+        && data.keys().size() == 7;
+    }
+
+    // Transactions Rules
+    match /transactions/{transactionId} {
+      allow read, list: if isSignedIn() && existing().userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidId(transactionId)
+        && isValidTransaction(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(transactionId)
+        && isValidTransaction(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasAny(['amount', 'type', 'category', 'date', 'description', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Budgets Rules
+    match /budgets/{budgetId} {
+      allow read, list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidId(budgetId)
+        && isValidBudget(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(budgetId)
+        && isValidBudget(incoming())
+        && incoming().userId == existing().userId
+        && incoming().category == existing().category
+        && incoming().month == existing().month
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasAny(['limit', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Savings Goals Rules
+    match /savings_goals/{savingsGoalId} {
+      allow read, list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidId(savingsGoalId)
+        && isValidSavingsGoal(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(savingsGoalId)
+        && isValidSavingsGoal(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasAny(['name', 'targetAmount', 'currentAmount', 'targetDate', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}
